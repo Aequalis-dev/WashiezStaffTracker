@@ -37,7 +37,14 @@ old = {}
 boot = True
 
 def get_staff():
-    roles = requests.get(f"https://roblox.com{group}/roles").json()
+    try:
+        r_res = requests.get(f"https://roblox.com{group}/roles", timeout=10)
+        if r_res.status_code != 200:
+            return None
+        roles = r_res.json()
+    except Exception:
+        return None
+
     res = {}
 
     for r in roles.get("roles", []):
@@ -46,8 +53,14 @@ def get_staff():
 
         cur = ""
         while True:
-            u = f"https://roblox.com{group}/roles/{r['id']}/users?limit=100&cursor={cur}"
-            d = requests.get(u).json()
+            try:
+                u = f"https://roblox.com{group}/roles/{r['id']}/users?limit=100&cursor={cur}"
+                req = requests.get(u, timeout=10)
+                if req.status_code != 200:
+                    return None
+                d = req.json()
+            except Exception:
+                return None
 
             for p in d.get("data", []):
                 res[p["userId"]] = {
@@ -59,6 +72,7 @@ def get_staff():
             cur = d.get("nextPageCursor")
             if not cur:
                 break
+            time.sleep(0.4)
 
     return res
 
@@ -123,7 +137,10 @@ async def run_check():
     if not c:
         return
 
-    now = get_staff()
+        now = get_staff()
+    if now is None:
+        return
+
 
     if boot:
         old = now
