@@ -16,7 +16,7 @@ def load_cfg():
     if os.path.exists(cfg_file):
         with open(cfg_file, "r") as f:
             return json.load(f)
-    return {"chan": 0, "ping": None, "min_rank": 5}
+    return {"chan": 0, "ping": None, "min_rank": 10}
 
 def save_cfg(data):
     with open(cfg_file, "w") as f:
@@ -35,18 +35,21 @@ def web():
 
 old = {}
 boot = True
+last_err = "None"
 
 def get_staff():
+    global last_err
     host = ".".join(["groups", "roblox", "com"])
     base = f"https://{host}/v1/groups/{group}"
     try:
         r_res = requests.get(f"{base}/roles", timeout=10)
         if r_res.status_code != 200:
+            last_err = f"Roles HTTP {r_res.status_code}"
             return None
         roles = r_res.json()
-    except Exception:
+    except Exception as e:
+        last_err = f"Roles err: {e}"
         return None
-
 
     res = {}
 
@@ -60,9 +63,11 @@ def get_staff():
                 u = base + "/roles/" + str(r["id"]) + "/users?limit=100&cursor=" + cur
                 req = requests.get(u, timeout=10)
                 if req.status_code != 200:
+                    last_err = f"Users HTTP {req.status_code} on {r['name']}"
                     return None
                 d = req.json()
-            except Exception:
+            except Exception as e:
+                last_err = f"Users err: {e}"
                 return None
 
             for p in d.get("data", []):
@@ -75,8 +80,9 @@ def get_staff():
             cur = d.get("nextPageCursor")
             if not cur:
                 break
-            time.sleep(0.4)
+            time.sleep(0.5)
 
+    last_err = "OK"
     return res
 
 class Bot(discord.Client):
@@ -123,14 +129,14 @@ async def set_minrank(ix: discord.Interaction, rank: int):
 async def status(ix: discord.Interaction):
     c = f"<#{cfg['chan']}>" if cfg["chan"] else "Not set"
     p = f"<@&{cfg['ping']}>" if cfg["ping"] else "None"
-    await ix.response.send_message(f"Channel: {c}\nPing: {p}\nMin Rank: {cfg['min_rank']}\nTracked: {len(old)}")
+    await ix.response.send_message(f"Channel: {c}\nPing: {p}\nMin Rank: {cfg['min_rank']}\nTracked: {len(old)}\nInfo: {last_err}")
 
 @bot.tree.command(name="check", description="Force a rank check now")
 @app_commands.checks.has_permissions(administrator=True)
 async def force_check(ix: discord.Interaction):
     await ix.response.defer()
     await run_check()
-    await ix.followup.send("Checked")
+    await ix.followup.send(f"Checked | Tracked: {len(old)} | Info: {last_err}")
 
 async def run_check():
     global old, boot
