@@ -1,12 +1,12 @@
 import os
 import json
+import time
 import threading
 import requests
 import discord
 from discord import app_commands
 from discord.ext import tasks
 from flask import Flask
-import time
 
 group = 10261023
 token = os.environ["DISCORD_TOKEN"]
@@ -16,7 +16,7 @@ def load_cfg():
     if os.path.exists(cfg_file):
         with open(cfg_file, "r") as f:
             return json.load(f)
-    return {"chan": 0, "ping": None, "min_rank": 2}
+    return {"chan": 0, "ping": None, "min_rank": 5}
 
 def save_cfg(data):
     with open(cfg_file, "w") as f:
@@ -91,21 +91,21 @@ bot = Bot()
 async def set_channel(ix: discord.Interaction, channel: discord.TextChannel):
     cfg["chan"] = channel.id
     save_cfg(cfg)
-    await ix.response.send_message(f"Logs set to {channel.mention}", ephemeral=True)
+    await ix.response.send_message(f"Logs set to {channel.mention}")
 
 @bot.tree.command(name="pingrole", description="Set a role to ping on updates")
 @app_commands.checks.has_permissions(administrator=True)
 async def set_ping(ix: discord.Interaction, role: discord.Role):
     cfg["ping"] = role.id
     save_cfg(cfg)
-    await ix.response.send_message(f"Ping role set to {role.mention}", ephemeral=True)
+    await ix.response.send_message(f"Ping role set to {role.mention}")
 
 @bot.tree.command(name="clearping", description="Remove the ping role")
 @app_commands.checks.has_permissions(administrator=True)
 async def clear_ping(ix: discord.Interaction):
     cfg["ping"] = None
     save_cfg(cfg)
-    await ix.response.send_message("Ping role cleared", ephemeral=True)
+    await ix.response.send_message("Ping role cleared")
 
 @bot.tree.command(name="minrank", description="Set minimum Roblox rank number to track")
 @app_commands.checks.has_permissions(administrator=True)
@@ -114,20 +114,20 @@ async def set_minrank(ix: discord.Interaction, rank: int):
     cfg["min_rank"] = rank
     save_cfg(cfg)
     boot = True
-    await ix.response.send_message(f"Tracking ranks {rank} and above", ephemeral=True)
+    await ix.response.send_message(f"Tracking ranks {rank} and above")
 
 @bot.tree.command(name="status", description="Check current bot settings")
 async def status(ix: discord.Interaction):
     c = f"<#{cfg['chan']}>" if cfg["chan"] else "Not set"
     p = f"<@&{cfg['ping']}>" if cfg["ping"] else "None"
-    await ix.response.send_message(f"Channel: {c}\nPing: {p}\nMin Rank: {cfg['min_rank']}\nTracked: {len(old)}", ephemeral=True)
+    await ix.response.send_message(f"Channel: {c}\nPing: {p}\nMin Rank: {cfg['min_rank']}\nTracked: {len(old)}")
 
 @bot.tree.command(name="check", description="Force a rank check now")
 @app_commands.checks.has_permissions(administrator=True)
 async def force_check(ix: discord.Interaction):
-    await ix.response.defer(ephemeral=True)
+    await ix.response.defer()
     await run_check()
-    await ix.followup.send("Checked", ephemeral=True)
+    await ix.followup.send("Checked")
 
 async def run_check():
     global old, boot
@@ -137,10 +137,9 @@ async def run_check():
     if not c:
         return
 
-        now = get_staff()
+    now = get_staff()
     if now is None:
         return
-
 
     if boot:
         old = now
@@ -165,7 +164,7 @@ async def run_check():
 
     old = now
 
-@tasks.loop(minutes=3)
+@tasks.loop(minutes=5)
 async def loop():
     await run_check()
 
