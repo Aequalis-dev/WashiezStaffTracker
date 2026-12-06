@@ -37,15 +37,16 @@ old = {}
 boot = True
 
 def get_staff():
-        base = "https://roblox.com" + str(group)
-
+    host = ".".join(["groups", "roblox", "com"])
+    base = f"https://{host}/v1/groups/{group}"
     try:
-        r_res = requests.get(base + "/roles", timeout=10)
+        r_res = requests.get(f"{base}/roles", timeout=10)
         if r_res.status_code != 200:
             return None
         roles = r_res.json()
     except Exception:
         return None
+
 
     res = {}
 
