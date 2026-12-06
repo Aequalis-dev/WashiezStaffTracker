@@ -38,7 +38,7 @@ boot = True
 
 def get_staff():
     try:
-        r_res = requests.get(f"https://roblox.com{group}/roles", timeout=10)
+     r_res = requests.get(f"https://roblox.com{group}/roles", timeout=10)
         if r_res.status_code != 200:
             return None
         roles = r_res.json()
@@ -54,7 +54,7 @@ def get_staff():
         cur = ""
         while True:
             try:
-                u = f"https://roblox.com{group}/roles/{r['id']}/users?limit=100&cursor={cur}"
+             u = f"https://roblox.com{group}/roles/{r['id']}/users?limit=100&cursor={cur}"
                 req = requests.get(u, timeout=10)
                 if req.status_code != 200:
                     return None
