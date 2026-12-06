@@ -37,7 +37,8 @@ old = {}
 boot = True
 
 def get_staff():
-    base = "https://groups." + "https://roblox.com" + str(group)
+        base = "https://roblox.com" + str(group)
+
     try:
         r_res = requests.get(base + "/roles", timeout=10)
         if r_res.status_code != 200:
